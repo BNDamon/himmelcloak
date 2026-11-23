@@ -305,6 +305,10 @@ async fn post(
     values: &[(&str, &str)],
     deadline: Instant,
 ) -> Result<Fetched> {
+    if crate::trace::enabled() {
+        let names: Vec<&str> = values.iter().map(|(name, _)| *name).collect();
+        crate::trace::step(format_args!("form: post fields={}", names.join(",")));
+    }
     match fetch::post_form_before(transport, jar, action.clone(), values, deadline).await {
         // The form never reached Keycloak, so sending it once more cannot count a second
         // attempt or replay the session code. Any other failure may have reached it.
