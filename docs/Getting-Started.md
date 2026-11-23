@@ -250,7 +250,10 @@ HTTPS request with its wolfSSL TLS version and cipher, the Keycloak page found,
 the form field names posted, the code exchange, and the ID-token checks, then the
 ID token's issuer, audience, username, and subject once its signature and claims
 pass. It never prints passwords, codes, cookie values, raw tokens, or query
-strings, and escapes control characters in text from the server. On a failure it also
+strings, and escapes control characters in text from the server. Form, cookie, and endpoint
+names, paths, and verified ID-token claims are printed as the configured Keycloak serves
+them, so the trace trusts that server not to put a submitted secret in them. It is
+process-wide: every login in the process is traced while it is on. On a failure it also
 prints the reason: libcurl and wolfSSL errors such as a certificate that fails
 verification, that Keycloak rejected the answer (its message is not traced, since server text
 could echo the input), or the token check that failed.
