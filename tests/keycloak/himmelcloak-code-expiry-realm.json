@@ -1,0 +1,40 @@
+{
+  "realm": "himmelcloak-code-expiry",
+  "enabled": true,
+  "sslRequired": "all",
+  "registrationAllowed": false,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "accessCodeLifespan": 10,
+  "clients": [
+    {
+      "clientId": "himmelcloak-browser-only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8845/himmelcloak/callback"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Test",
+      "email": "alice@example.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "correct-horse-battery-staple",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
