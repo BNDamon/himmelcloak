@@ -161,6 +161,10 @@ fn script(mode: &str) -> ScriptedSession {
             next(Expected::Method("otp-execution"), code(true), true),
             complete(Expected::Code(Some("device-2"))),
         ],
+        "wrong-password-attempt" => vec![
+            next(Expected::Username("alice"), Challenge::Password, false),
+            next(Expected::Password, Challenge::Password, true),
+        ],
         "password-attempt" => vec![
             next(Expected::Username("alice"), Challenge::Password, true),
             next(Expected::Password, code(false), true),
@@ -399,6 +403,16 @@ fn switching_back_to_a_submitted_factor_cancels_without_another_prompt() {
             ("One-time code: ", GROUPED_CODE, true),
             (SWITCH_PROMPT, "2", false),
             (METHOD_PROMPT, "2", false),
+        ],
+    );
+}
+#[test]
+fn rejected_password_cancels_without_reprompting_or_leaking_it() {
+    run(
+        "wrong-password-attempt",
+        &[
+            ("Username: ", "alice", false),
+            ("Password: ", PASSWORD, true),
         ],
     );
 }
