@@ -1,0 +1,36 @@
+{
+  "name": "Main CI checks",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/main"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          {
+            "context": "Supply-chain licenses and advisories",
+            "integration_id": 15368
+          },
+          {
+            "context": "Rust format, Clippy, unit tests",
+            "integration_id": 15368
+          },
+          {
+            "context": "Keycloak stable login",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}
