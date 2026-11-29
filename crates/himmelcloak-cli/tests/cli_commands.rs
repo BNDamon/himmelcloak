@@ -10,8 +10,8 @@
 
 use std::{
     fs::{self, File},
-    io::Read,
-    os::unix::fs::DirBuilderExt,
+    io::{Read, Write},
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
     path::PathBuf,
     process::{Command, Output, Stdio},
 };
@@ -35,13 +35,22 @@ impl WorkDir {
     }
 
     fn config(&self, source: &str) {
-        fs::write(self.0.join("himmelcloak.toml"), source).unwrap();
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(self.0.join("himmelcloak.toml"))
+            .unwrap();
+        file.write_all(source.as_bytes()).unwrap();
     }
 
     fn run(&self, arguments: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_himmelcloak-cli"))
             .args(arguments)
             .current_dir(&self.0)
+            .env("NO_PROXY", "*")
+            .env("no_proxy", "*")
             .stdin(Stdio::null())
             .output()
             .expect("run CLI")
@@ -164,6 +173,7 @@ fn test_login_rejects_an_unavailable_server_without_leaking_settings() {
                 Ok((connection, _)) => {
                     accepted = true;
                     drop(connection);
+                    break;
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                     thread::sleep(Duration::from_millis(10));
