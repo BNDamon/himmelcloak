@@ -196,11 +196,12 @@ async fn live_code_exchange_returns_verified_tokens_and_a_wrong_code_is_rejected
     trace("Keycloak rejected the wrong code");
 }
 
-/// Log alice in with `flow` and return Keycloak's redirect to the callback.
+/// Log a fixture user in with `flow` and return Keycloak's redirect to the callback.
 async fn log_in(
     app: &PublicClientApplication,
     transport: &CurlTransport,
     flow: &mut AuthFlow,
+    username: &str,
 ) -> Redirect {
     let form = login_form(app, transport, flow).await;
     let deadline = flow.deadline();
@@ -208,7 +209,7 @@ async fn log_in(
         .submit(
             transport,
             &mut flow.jar,
-            &[("username", "alice"), ("password", PASSWORD)],
+            &[("username", username), ("password", PASSWORD)],
             deadline,
         )
         .await
@@ -244,7 +245,7 @@ async fn live_login_completes_without_direct_grants_and_a_replayed_code_is_rejec
 
     trace("log alice in through the authorization-code flow");
     let mut flow = AuthFlow::new(DEFAULT_LOGIN_TIMEOUT).unwrap();
-    let redirect = log_in(&app, &transport, &mut flow).await;
+    let redirect = log_in(&app, &transport, &mut flow, "alice").await;
     // Replay the code exactly as this login would send it, so only the reuse can fail.
     let mut replay = AuthFlow::new(DEFAULT_LOGIN_TIMEOUT).unwrap();
     replay.pkce_verifier = flow.pkce_verifier.clone();
@@ -290,16 +291,17 @@ async fn live_login_completes_without_direct_grants_and_a_replayed_code_is_rejec
 #[tokio::test]
 #[ignore = "requires a live Keycloak server and test CA"]
 async fn live_code_held_past_its_lifespan_is_rejected() {
-    let config = config();
+    let mut config = config();
+    config.realm = "himmelcloak-code-expiry".to_owned();
     let app = PublicClientApplication::with_config(config.clone())
         .await
         .unwrap();
     let transport = CurlTransport::new(config.ca_bundle.clone(), config.timeout).unwrap();
 
-    trace("log alice in and hold the code past the test realm's 10 s code lifespan");
+    trace("log alice in and hold the code past the expiry realm's 10 s code lifespan");
     let mut flow = AuthFlow::new(DEFAULT_LOGIN_TIMEOUT).unwrap();
-    let redirect = log_in(&app, &transport, &mut flow).await;
-    tokio::time::sleep(Duration::from_secs(12)).await;
+    let redirect = log_in(&app, &transport, &mut flow, "alice").await;
+    tokio::time::sleep(Duration::from_secs(20)).await;
     assert_eq!(
         app.complete_at_callback(&redirect, &mut flow).await.err(),
         Some(Error::AuthenticationRejected)
@@ -446,6 +448,7 @@ async fn live_cached_session_survives_a_restart_and_a_revoked_one_is_rejected() 
 
     use crate::cache::TokenCache;
 
+    const USER: &str = "cache-test";
     let config = config();
     let app = PublicClientApplication::with_config(config.clone())
         .await
@@ -469,9 +472,9 @@ async fn live_cached_session_survives_a_restart_and_a_revoked_one_is_rejected() 
     let scratch = RemoveOnDrop(base);
     let (dir, key) = (scratch.0.join("cache"), scratch.0.join("key"));
 
-    trace("log alice in and save her verified session in the token cache");
+    trace("log the cache test user in and save the verified session");
     let mut flow = AuthFlow::new(DEFAULT_LOGIN_TIMEOUT).unwrap();
-    let redirect = log_in(&app, &transport, &mut flow).await;
+    let redirect = log_in(&app, &transport, &mut flow, USER).await;
     let Some(AuthStep::Complete(tokens)) = app
         .complete_at_callback(&redirect, &mut flow)
         .await
@@ -482,13 +485,13 @@ async fn live_cached_session_survives_a_restart_and_a_revoked_one_is_rejected() 
     let expires = std::time::SystemTime::now() + Duration::from_secs(300);
     TokenCache::open(&dir, &key)
         .unwrap()
-        .store("alice", &tokens, expires)
+        .store(USER, &tokens, expires)
         .unwrap();
     drop(tokens);
 
     trace("reopen the cache as a restarted process and refresh the saved session");
     let cache = TokenCache::open(&dir, &key).unwrap();
-    let cached = cache.load("alice").unwrap().expect("alice's saved session");
+    let cached = cache.load(USER).unwrap().expect("saved session");
     let refreshed = app.refresh_tokens(&cached).await.unwrap();
     assert_eq!(refreshed.verified_subject, cached.verified_subject);
     trace("Keycloak accepted the session loaded from the cache");
@@ -496,15 +499,15 @@ async fn live_cached_session_survives_a_restart_and_a_revoked_one_is_rejected() 
     trace("save the refreshed session, then revoke its current refresh token");
     // Keycloak may replace the refresh token on refresh, so revoke the current one: revoking
     // the old one would prove nothing.
-    cache.store("alice", &refreshed, expires).unwrap();
-    let current = cache.load("alice").unwrap().expect("the refreshed session");
+    cache.store(USER, &refreshed, expires).unwrap();
+    let current = cache.load(USER).unwrap().expect("the refreshed session");
     assert_eq!(current.refresh_token, refreshed.refresh_token);
     drop(refreshed);
     app.revoke_token(current.refresh_token.as_deref().unwrap())
         .await
         .unwrap();
     let stale = cache
-        .load("alice")
+        .load(USER)
         .unwrap()
         .expect("the entry is still cached");
     assert_eq!(stale.refresh_token, current.refresh_token);
