@@ -12,9 +12,10 @@ These checks have no path filters. Core CI, including cargo-deny, runs on every
 push to main/release branches and every pull request. Keycloak uses the same
 triggers, with manual dispatch also available. Use unique check names in other workflows. If a merge
 queue is enabled, add its `merge_group` event before requiring these checks there.
-Repository administrators must apply the branch rules in GitHub; a workflow alone
-does not prevent merging. This change documents the required settings and does
-not claim that the remote branch rules have been configured.
+To enable these checks on `main`, a repository admin can import
+[`main-ci.json`](../.github/rulesets/main-ci.json) in **Settings → Rulesets →
+New ruleset → Import a ruleset**, review it, and save it as **Active**.
+The rule accepts results from GitHub Actions.
 
 Keep `Keycloak nightly login` and `Record CI runtime` out of required checks.
 The matrix has fail-fast disabled and neither channel suppresses failures.
@@ -33,10 +34,10 @@ signals. Their matrix names are moving values; they are not added as required
 checks by this slice. Existing branch rules should be reviewed before replacing
 them with the minimum set above.
 
-`Keycloak latest with Podman` runs `make unit lint`, `make pam-smoke`, `make linux-test`, a `DISTRO=debian-12`
-image build, and `make test-live-verbose` with `CONTAINER=podman` on `ubuntu-24.04`, using the runner's Podman and its Docker Compose plugin
-as the compose provider. It keeps the Podman path working and is an optional
-check, not a merge requirement.
+On every PR, the core job runs `make nss-smoke` in Docker. The optional
+`Keycloak latest with Podman` job runs the same test in its tester container.
+It also runs `make unit lint`, `make pam-smoke`, `make linux-test`, a Debian 12
+image build, and `make test-live-verbose` on Ubuntu 24.04.
 
 ## Supply-chain policy
 
@@ -81,9 +82,25 @@ Cache warmth was not measured.
 | wolfSSL and curl compatibility | 4 | 378 s | [Run 39054105419](https://github.com/aidangarske/himmelcloak/actions/runs/39054105419) |
 
 The required core and login workflows had a 166 s job-span envelope in this
-snapshot; the native compatibility workflow took 378 s. Cargo-deny was not yet
-present, so a post-change required-check baseline must be collected after the
-first run. Queue time and source-event-to-run-start latency are excluded above.
+snapshot. The native compatibility workflow took 378 s. This snapshot predates
+the cargo-deny check and excludes initial queue time.
+
+### Sprint 4 baseline
+
+On November 28, 2026 (UTC), the four workflows below passed on the same push
+to `main` at `13781fb`, after the NSS module and disposable Linux test system
+merged. Each time comes from the runtime reporter, measured from workflow
+start through the last completed job. The workflows ran in parallel.
+
+| Workflow | Elapsed | Runtime report |
+| --- | ---: | --- |
+| Core build and unit tests | 3m 12s | [Report](https://github.com/aidangarske/himmelcloak/actions/runs/46103466123) |
+| Keycloak login tests | 8m 31s | [Report](https://github.com/aidangarske/himmelcloak/actions/runs/46103887719) |
+| Cross-distro build and tests | 2m 31s | [Report](https://github.com/aidangarske/himmelcloak/actions/runs/46103413130) |
+| wolfSSL and curl compatibility | 5m 14s | [Report](https://github.com/aidangarske/himmelcloak/actions/runs/46103636311) |
+
+The three checks listed under Merge requirements took 32s for supply-chain
+checks, 3m 10s for Rust quality, and 2m 12s for stable Keycloak login.
 
 `CI runtime baseline` runs after each of these four workflows completes and logs
 per-job seconds, conclusion, source commit, run link, and attempt in its log and
@@ -108,9 +125,13 @@ baselines and use the same timing definition.
 4. In a disposable workflow branch, replace only the nightly image reference
    with a nonexistent tag. Stable must still run; nightly must warn and the
    optional nightly check and workflow must fail while the required stable check
-   succeeds. Confirm branch rules do not require the nightly check. Then inject a stable test failure
-   and verify the workflow fails. Restore both before merge.
-5. After merging, inspect the runtime workflow summary and record a post-change
+   succeeds. Restore the nightly image reference.
+5. On a disposable PR targeting `main`, change an expected value in a live
+   test. Confirm that `Keycloak stable login` fails and that GitHub's merge
+   box lists it as a required check blocking the merge. Restore the assertion
+   and confirm the check passes. For an example of a live assertion turning
+   the check red, see the [failed stable job](https://github.com/aidangarske/himmelcloak/actions/runs/42088638646/job/127461809622).
+6. After merging, inspect the runtime workflow summary and record a post-change
    run link and required-check elapsed time here.
 
 The negative integration checks require GitHub Actions and are not implied by
