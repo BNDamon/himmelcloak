@@ -273,3 +273,75 @@ fn sync_users_rejects_unknown_secret_fields_without_leaking_values() {
 
     assert_sync_failure(&output, "invalid [sync] settings");
 }
+#[test]
+#[ignore = "requires root-owned fixtures; run explicitly as root in the tester container"]
+fn clear_state_removes_only_the_selected_cache_file() {
+    use himmelcloak::{cache::TokenCache, flow::Tokens};
+    use std::time::{Duration, SystemTime};
+
+    // SAFETY: geteuid takes no arguments and has no preconditions.
+    assert_eq!(unsafe { libc::geteuid() }, 0, "requires root");
+
+    let directory = WorkDir::new();
+    let cache_directory = directory.0.join("cache");
+    let key_file = directory.0.join("token.key");
+    let expires = SystemTime::now() + Duration::from_secs(3600);
+
+    let mut alice = Tokens::default();
+    alice.access_token = SECRET.to_owned();
+    alice.refresh_token = Some(SECRET.to_owned());
+    alice.id_token = Some(SECRET.to_owned());
+
+    let cache = TokenCache::open(&cache_directory, &key_file).unwrap();
+    cache.store("alice", &alice, expires).unwrap();
+
+    let alice_entry = fs::read_dir(&cache_directory)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert!(alice_entry.is_file());
+
+    let mut bob = Tokens::default();
+    bob.access_token = "HC81-BOB-ACCESS-DO-NOT-PRINT".to_owned();
+    bob.refresh_token = Some("HC81-BOB-REFRESH-DO-NOT-PRINT".to_owned());
+    bob.id_token = Some("HC81-BOB-ID-DO-NOT-PRINT".to_owned());
+    cache.store("bob", &bob, expires).unwrap();
+
+    let key_before = fs::read(&key_file).unwrap();
+    drop(cache);
+
+    directory.config(&format!(
+        "[session]\n\
+         username = 'alice'\n\
+         cache_directory = '{}'\n\
+         key_file = '{}'\n",
+        cache_directory.display(),
+        key_file.display()
+    ));
+
+    // A second invocation must also succeed when Alice's entry is already absent.
+    for _ in 0..2 {
+        let output = directory.run(&["clear-state"]);
+        assert_eq!(output.status.code(), Some(0));
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout).trim_end(),
+            "himmelcloak-cli: session state cleared"
+        );
+        assert!(output.stderr.is_empty());
+        assert_no_secret(&output);
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("HC81-BOB-"));
+        assert!(!alice_entry.exists());
+        assert_eq!(fs::read(&key_file).unwrap(), key_before);
+
+        let reopened = TokenCache::open_existing(&cache_directory, &key_file).unwrap();
+        assert!(reopened.load("alice").unwrap().is_none());
+
+        let loaded = reopened.load("bob").unwrap().unwrap();
+        assert_eq!(loaded.access_token, bob.access_token);
+        assert_eq!(loaded.refresh_token, bob.refresh_token);
+        assert_eq!(loaded.id_token, bob.id_token);
+        assert_eq!(fs::read_dir(&cache_directory).unwrap().count(), 1);
+    }
+}
