@@ -106,9 +106,14 @@ tokens, and each invocation starts a new authentication flow.
 
 ### Clear-state tests
 
-The five behavioral tests require root-owned fixtures. Plain `cargo test`
-explicitly reports them as ignored instead of silently passing without
-exercising the command. Parser tests run without root.
+The five library behavioral tests and one CLI integration test require
+root-owned fixtures. Plain `cargo test` reports them as ignored instead
+of silently passing without exercising the behavior. Parser tests run
+without root.
+
+The CLI test verifies that clearing a session removes the selected cache
+file, preserves the encryption key and another user's tokens, and
+succeeds when repeated.
 
 Run the privileged tests in the tester container:
 
@@ -116,8 +121,10 @@ Run the privileged tests in the tester container:
 make unit-clear-state
 ```
 
-Expect five passing tests. This target supports Docker and
-`CONTAINER=podman`, requires no live Keycloak server, and is included in
-`make unit`. Core CI also runs these tests explicitly as root.
+Expect five passing library tests and one passing CLI integration test.
+This target supports Docker and `CONTAINER=podman`, requires no live
+Keycloak server, and is included in `make unit`. Core CI also runs these
+tests explicitly as root.
+
 Running the ignored tests without root fails with a clear instruction.
 Production ownership checks remain unchanged.
