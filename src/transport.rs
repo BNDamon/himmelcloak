@@ -890,6 +890,9 @@ mod tests {
     #[test]
     fn trace_of_failed_requests_redacts_query_body_and_cookies() {
         let timeout = std::time::Duration::from_secs(5);
+        let _verbose = crate::trace::VERBOSE_TEST
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         crate::trace::set_verbose(true);
 
         let closed = TcpListener::bind("127.0.0.1:0").unwrap();

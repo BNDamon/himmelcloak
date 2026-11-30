@@ -60,6 +60,10 @@ pub(crate) fn step(message: impl Display) {
 #[cfg(test)]
 pub(crate) static CAPTURED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
+/// Held by unit tests that turn the trace on, so one cannot turn it off under another.
+#[cfg(test)]
+pub(crate) static VERBOSE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Control characters and the invisible bidi and zero-width marks that can reorder or hide
 /// text on a terminal.
 pub(crate) fn unsafe_for_terminal(c: char) -> bool {

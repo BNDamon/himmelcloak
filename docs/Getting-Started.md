@@ -255,8 +255,9 @@ names, paths, and verified ID-token claims are printed as the configured Keycloa
 them, so the trace trusts that server not to put a submitted secret in them. It is
 process-wide: every login in the process is traced while it is on. On a failure it also
 prints the reason: libcurl and wolfSSL errors such as a certificate that fails
-verification, that Keycloak rejected the answer (its message is not traced, since server text
-could echo the input), or the token check that failed.
+verification, a discovery document or JWKS the client could not use, that Keycloak rejected
+the answer (its message is not traced, since server text could echo the input), or the
+token check that failed.
 `HIMMELCLOAK_TRACE=1 himmelcloak-cli test-login` turns the same trace on without the flag.
 
 `KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:nightly make test` selects the nightly

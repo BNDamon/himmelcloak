@@ -78,13 +78,17 @@ fn private_dir(name: &str) -> PathBuf {
 }
 
 fn work_dir(name: &str) -> WorkDir {
+    work_dir_in(name, "himmelcloak-test")
+}
+
+fn work_dir_in(name: &str, realm: &str) -> WorkDir {
     let server = std::env::var("KEYCLOAK_URL").expect("KEYCLOAK_URL must be set for live tests");
     let ca = std::env::var("KEYCLOAK_CA").expect("KEYCLOAK_CA must be set for live tests");
     let path = private_dir(name);
     let mut login = toml::Table::new();
     for (key, value) in [
         ("server_url", server.as_str()),
-        ("realm", "himmelcloak-test"),
+        ("realm", realm),
         ("client_id", "himmelcloak-browser-only"),
         ("ca_bundle", ca.as_str()),
     ] {
@@ -336,6 +340,30 @@ fn cli_test_login_prompts_for_a_hidden_code_and_lists_code_devices() {
     );
     assert_no_secrets(&output, PASSWORD);
     trace("the CLI listed carol's devices, hid the code, and reported the failed login");
+}
+
+#[test]
+#[ignore = "requires a live Keycloak server and test CA"]
+fn cli_test_login_verbose_traces_a_client_setup_failure() {
+    let dir = work_dir_in("setup-failure", "himmelcloak-no-such-realm");
+
+    trace("test-login --verbose against a missing realm traces why the client could not start");
+    let (status, output) = run_login(&dir, &[], true);
+    assert_eq!(status.code(), Some(1), "setup must fail: {output}");
+    assert!(
+        output.contains("himmelcloak: client setup failed: error=unexpected HTTP status 404"),
+        "{output}"
+    );
+    assert!(
+        output.contains("himmelcloak-cli: cannot connect to Keycloak"),
+        "{output}"
+    );
+    assert!(
+        request_lines(&output)
+            .iter()
+            .any(|line| line.contains("/.well-known/openid-configuration")),
+        "{output}"
+    );
 }
 
 #[test]
