@@ -65,7 +65,7 @@ unit: unit-clear-state ## Unit and integration tests, including privileged clear
 
 unit-clear-state: image ## Run the explicitly ignored clear-state tests as root in the container
 	$(COMPOSE) run --rm --no-deps --user 0:0 --entrypoint /usr/bin/env tester cargo test --locked -p himmelcloak-cli --lib session_clear::tests:: -- --ignored
-
+	$(COMPOSE) run --rm --no-deps --user 0:0 --entrypoint /usr/bin/env tester cargo test --locked -p himmelcloak-cli --test cli_commands clear_state_ -- --ignored
 lint: image ## rustfmt and clippy, as CI runs them
 	$(IN_DOCKER) cargo fmt --all --check
 	$(IN_DOCKER) cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
