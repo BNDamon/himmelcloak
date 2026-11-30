@@ -17,7 +17,8 @@ use std::{
 };
 
 const SECRET: &str = "HC81-SYNTHETIC-SECRET-DO-NOT-PRINT";
-const USAGE: &str = "usage: himmelcloak-cli <config check|test-login|sync-users|clear-state>";
+const USAGE: &str =
+    "usage: himmelcloak-cli <config check|test-login [--verbose]|sync-users|clear-state>";
 
 struct WorkDir(PathBuf);
 

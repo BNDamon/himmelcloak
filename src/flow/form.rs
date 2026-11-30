@@ -131,6 +131,31 @@ pub(crate) fn extract(page: &Page) -> Result<(PageKind, Form)> {
             .map(|(_, value)| value.to_string())
             .collect();
     }
+    if crate::trace::enabled() {
+        let names = |hidden: bool| {
+            primary
+                .controls
+                .iter()
+                .filter(|control| (control.kind == "hidden") == hidden)
+                .map(|control| control.name.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        crate::trace::step(format_args!(
+            "html5gum: parsed {} bytes, form method=post action={}",
+            page.body.len(),
+            action.path()
+        ));
+        crate::trace::step(format_args!("form: inputs={}", names(false)));
+        if !names(true).is_empty() {
+            crate::trace::step(format_args!("form: hidden={}", names(true)));
+        }
+        let keys: Vec<String> = action
+            .query_pairs()
+            .map(|(name, _)| name.into_owned())
+            .collect();
+        crate::trace::step(format_args!("form: action params={}", keys.join(",")));
+    }
     Ok((
         kind,
         Form {
@@ -280,6 +305,10 @@ async fn post(
     values: &[(&str, &str)],
     deadline: Instant,
 ) -> Result<Fetched> {
+    if crate::trace::enabled() {
+        let names: Vec<&str> = values.iter().map(|(name, _)| *name).collect();
+        crate::trace::step(format_args!("form: post fields={}", names.join(",")));
+    }
     match fetch::post_form_before(transport, jar, action.clone(), values, deadline).await {
         // The form never reached Keycloak, so sending it once more cannot count a second
         // attempt or replay the session code. Any other failure may have reached it.

@@ -32,6 +32,17 @@ nonzero status and a fixed error message.
 The command does not print or persist resulting tokens. Password input
 is not echoed. Server-provided failure details are not printed.
 
+`test-login --verbose` (or `HIMMELCLOAK_TRACE=1`) prints a `himmelcloak:`
+line to stderr for each step: every HTTPS request with its wolfSSL TLS
+version and cipher, the PKCE challenge, the Keycloak page found, the form
+field names posted, the code exchange, and the ID-token checks, followed by
+the token's issuer, audience, username, and subject once it is verified. On a
+failure it adds the libcurl or wolfSSL error, a discovery or JWKS problem, that
+Keycloak rejected the answer, or the token check that failed. It never prints passwords, codes, cookie
+values, raw tokens, or query strings, and escapes control characters in
+text from the server. Names, paths, and verified claims are printed as the
+configured Keycloak serves them, so the trace trusts that server.
+
 This command supports username, password, and one-time-code (TOTP and
 HOTP) challenges. The code is not echoed. When Keycloak offers several
 code devices, the command lists them by number and posts the chosen one;

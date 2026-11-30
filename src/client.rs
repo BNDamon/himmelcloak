@@ -48,17 +48,19 @@ impl PublicClientApplication {
     }
 
     pub async fn with_config(config: Config) -> Result<Self> {
-        let transport = Arc::new(CurlTransport::new(
-            config.ca_bundle.clone(),
-            config.timeout,
-        )?);
-        Self::with_transport(config, transport).await
+        let transport =
+            CurlTransport::new(config.ca_bundle.clone(), config.timeout).map_err(setup_failed)?;
+        Self::with_transport(config, Arc::new(transport)).await
     }
 
     pub(crate) async fn with_transport(
         config: Config,
         transport: Arc<dyn HttpTransport>,
     ) -> Result<Self> {
+        Self::connect(config, transport).await.map_err(setup_failed)
+    }
+
+    async fn connect(config: Config, transport: Arc<dyn HttpTransport>) -> Result<Self> {
         config.validate()?;
         let metadata = token::discover(transport.as_ref(), &config.issuer()?).await?;
         let jwks = token::fetch_jwks(transport.as_ref(), metadata.jwks_uri.clone()).await?;
@@ -237,6 +239,7 @@ impl PublicClientApplication {
 
     pub(crate) fn authorization_url(&self, start: &Start, flow: &mut AuthFlow) -> Result<url::Url> {
         flow.ensure_active()?;
+        crate::trace::step("login start: pkce, state, nonce from wolfCrypt RNG");
         token::authorization_url(
             &self.metadata.authorization_endpoint,
             token::AuthorizationParameters {
@@ -281,7 +284,10 @@ impl PublicClientApplication {
         // An ended login follows no redirect at all, not only the callback.
         flow.ensure_active()?;
         let callback = match driver::callback(redirect, &self.config.redirect_uri, flow) {
-            Ok(Some(callback)) => callback,
+            Ok(Some(callback)) => {
+                crate::trace::step("callback: redirect to redirect_uri, state ok, code received");
+                callback
+            }
             Ok(None) => return Ok(None),
             Err(error) => {
                 flow.fail();
@@ -294,6 +300,7 @@ impl PublicClientApplication {
 
     /// Authorization-code grant for a public client (RFC 6749 section 4.1.3, RFC 7636 section 4.5).
     async fn redeem_code(&self, code: &str, verifier: &str, nonce: &str) -> Result<Tokens> {
+        crate::trace::step("token exchange: grant_type=authorization_code with pkce verifier");
         let mut tokens = standard::acquire(
             self.transport.as_ref(),
             self.metadata.token_endpoint.clone(),
@@ -370,6 +377,11 @@ impl Drop for EndLogin<'_> {
     }
 }
 
+fn setup_failed(error: Error) -> Error {
+    crate::trace::step(format_args!("client setup failed: error={error}"));
+    error
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{HashMap, VecDeque};
@@ -437,6 +449,55 @@ mod tests {
             },
             transport,
             jwks: RwLock::new(jwks),
+        }
+    }
+
+    #[test]
+    fn client_setup_failures_reach_the_trace() {
+        let config = || Config::new("https://example.test", "test", "client").unwrap();
+        let discovery = |issuer: &str| {
+            response(json!({
+                "issuer": issuer,
+                "authorization_endpoint": "https://example.test/realms/test/auth",
+                "token_endpoint": "https://example.test/realms/test/token",
+                "jwks_uri": "https://example.test/realms/test/certs",
+                "userinfo_endpoint": "https://example.test/realms/test/userinfo",
+                "revocation_endpoint": "https://example.test/realms/test/revoke"
+            }))
+        };
+        let connect = |responses: Vec<Response>| {
+            PublicClientApplication::with_transport(
+                config(),
+                Arc::new(RecordedTransport(Mutex::new(responses.into()))),
+            )
+        };
+        let _verbose = crate::trace::VERBOSE_TEST
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        crate::trace::set_verbose(true);
+        let mismatch = runtime.block_on(connect(vec![discovery("https://other.test/realms/test")]));
+        let no_keys = runtime.block_on(connect(vec![
+            discovery("https://example.test/realms/test"),
+            response(json!({"keys": []})),
+        ]));
+        crate::trace::set_verbose(false);
+
+        assert!(matches!(
+            mismatch,
+            Err(Error::Protocol("discovered issuer mismatch"))
+        ));
+        assert!(matches!(no_keys, Err(Error::Protocol("JWKS has no keys"))));
+        let captured = crate::trace::CAPTURED.lock().unwrap().clone();
+        for reason in ["discovered issuer mismatch", "JWKS has no keys"] {
+            let line =
+                format!("himmelcloak: client setup failed: error=OIDC protocol error: {reason}");
+            assert!(
+                captured.iter().any(|traced| traced.contains(&line)),
+                "no {line:?} in {captured:?}"
+            );
         }
     }
 
