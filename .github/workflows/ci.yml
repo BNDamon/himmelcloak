@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: EmbarkStudios/cargo-deny-action@70f81531115945ba6eb6b941ec9d39d063438eb9 # v2
         with:
-          rust-version: '1.100.0'
+          rust-version: '1.100.1'
           arguments: --locked --all-features
           command: check
           command-arguments: licenses advisories
