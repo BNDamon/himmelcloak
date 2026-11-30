@@ -7,7 +7,7 @@
   "eventsListeners": [
     "jboss-logging"
   ],
-  "accessCodeLifespan": 10,
+  "accessCodeLifespan": 60,
   "clients": [
     {
       "clientId": "himmelcloak-test-client",
@@ -77,6 +77,21 @@
       "firstName": "Alice",
       "lastName": "Test",
       "email": "alice@example.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "correct-horse-battery-staple",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "cache-test",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Cache",
+      "lastName": "Test",
+      "email": "cache-test@example.invalid",
       "credentials": [
         {
           "type": "password",

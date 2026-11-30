@@ -38,6 +38,10 @@ jobs:
         run: make unit lint
       - name: Load the PAM module
         run: make pam-smoke
+      - name: NSS module smoke test
+        run: |
+          podman compose -f tests/keycloak/docker-compose.yml run --rm --no-deps \
+            --entrypoint /usr/bin/env tester make nss-smoke
       - name: Boot the disposable Linux test system
         run: make linux-test
       - name: Build a distro tester image

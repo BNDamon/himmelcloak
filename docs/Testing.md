@@ -4,6 +4,8 @@ The integration suite authenticates against an unmodified Keycloak container. Co
 `tests/keycloak/realm-export.json`, which has public OIDC clients and disposable `alice` and `passkey-test`
 users. A generated test CA signs the HTTPS certificate for the `keycloak.test`
 Compose network alias.
+The cache test uses its own `cache-test` account so its refresh and revocation
+checks can run alongside the login tests that use `alice`.
 
 The realm also contains disposable one-time-code fixture users. `bob` has a
 30-second, 6-digit SHA-1 TOTP credential. `carol` has an 8-digit SHA-256 TOTP
@@ -56,11 +58,10 @@ completion scenario first confirms Keycloak refuses the password grant for that
 client, then completes the login at the callback, so it proves the browser-free
 flow works without the password grant. It then redeems the same code again with
 the login's own verifier and nonce, which Keycloak refuses and answers by
-revoking the session the code created. A separate scenario holds a code past
-its lifespan and expects it refused. The test realm sets `accessCodeLifespan`
-to 10 seconds so that scenario waits 12 seconds instead of over a minute; this
-only shortens how long a code can be redeemed, in the test realm only, and real
-deployments keep their own Keycloak setting.
+revoking the session the code created. The expiry test signs in to the separate
+`himmelcloak-code-expiry` realm, waits 20 seconds, and checks that Keycloak
+rejects its 10-second code. The other live tests have 60 seconds to redeem a
+code, so a slow CI runner can still finish a valid login.
 CI runs the same test against the latest stable release tag and the `nightly`
 development image on pushes to main/release branches, every PR, and manual dispatch.
 Each login job resolves and records its own image digest. Nightly image resolution,
