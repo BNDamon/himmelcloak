@@ -116,12 +116,14 @@ With `DISTRO` set, `make test` skips the Linux test system, which always uses
 Debian 12. `make test-distros` runs `make test` on all seven supported
 distributions.
 
-Every pull request also runs Keycloak nightly, a Podman job, a job for each of
-the seven distributions and feature sets, builds against the latest and
-development versions of wolfSSL and curl, a cargo-deny license and advisory
-check, and CodeQL. Three checks must pass to merge: `Rust format, Clippy, unit
-tests`, `Keycloak stable login`, and `Supply-chain licenses and advisories`.
-See [Testing](docs/Testing.md) and [CI](docs/CI.md).
+Every pull request also runs Keycloak nightly, the same tests under Podman, a
+job for each of the seven distributions and feature sets, a cargo-deny license
+and advisory check, and CodeQL. Builds against the latest and development
+versions of wolfSSL and curl run on every merge to `main`, every week, and on
+pull requests that change dependencies or the native build. Three checks must
+pass to merge: `Rust format, Clippy, unit tests`, `Keycloak stable login`, and
+`Supply-chain licenses and advisories`. See [Testing](docs/Testing.md) and
+[CI](docs/CI.md).
 
 ## Deployment
 
