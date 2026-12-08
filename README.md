@@ -4,20 +4,27 @@ Native, no-browser Keycloak login for the Linux command line.
 
 ## Synopsis
 
-Himmelcloak is a standalone Rust library for native
-[Keycloak](https://www.keycloak.org/) authentication on Linux. Applications
-call it directly to log users in from a terminal, with no browser, no Keycloak
-server plugin, and no other Linux login provider.
+Himmelcloak brings fully native [Keycloak](https://www.keycloak.org/) login to
+Linux. The goal is for a Linux machine's own console and SSH login to check
+users against Keycloak, with the same accounts and MFA as their web apps, and
+with no browser, no Keycloak server plugin, and no other Linux login provider.
+It is a sister project to
+[Himmelblau](https://github.com/himmelblau-idm/himmelblau), which does the same
+for Microsoft Entra ID.
 
-It uses Keycloak's standard OIDC APIs where they cover a login. For steps
-Keycloak normally shows on its browser login pages, such as one-time codes, a
-native flow driver reads each page and prompts for the answer.
+At its core is a standalone Rust library. PAM and NSS modules connect it to the
+system login, and `himmelcloak-cli` tests logins and syncs users. The library
+uses Keycloak's standard OIDC APIs where they cover a login. For steps Keycloak
+normally shows on its browser login pages, such as one-time codes, a native
+flow driver reads each page and prompts for the answer.
 
 Today it supports OIDC discovery, password and one-time-code logins, ID-token
-verification, refresh, revocation, and userinfo. The PAM and NSS modules for
-console and SSH login, WebAuthn, and recovery codes are in progress for
-CSC 191. HTTPS runs on wolfSSL through libcurl, and cryptography uses the
-official `wolfssl-wolfcrypt` crate.
+verification, refresh, revocation, and userinfo, all usable through
+`himmelcloak-cli`. The PAM and NSS modules for console and SSH login, WebAuthn,
+and recovery codes are in progress for CSC 191. HTTPS runs on
+[wolfSSL](https://www.wolfssl.com/) through libcurl, and cryptography uses the
+official [`wolfssl-wolfcrypt`](https://crates.io/crates/wolfssl-wolfcrypt)
+crate.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -28,6 +35,10 @@ Himmelcloak is the CSC 190/191 senior project of Team Elemental Savages at
 Sacramento State.
 
 ## Developer instructions
+
+Himmelcloak is a plain Makefile project. `make` drives every build, test, and
+demo, and each one runs inside Docker or Podman containers, so building and
+testing work the same on every machine.
 
 You need Docker with Compose v2 (or Podman, with `CONTAINER=podman`),
 `make`, and the `openssl` command-line tool.
