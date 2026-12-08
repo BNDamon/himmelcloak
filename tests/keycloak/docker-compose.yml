@@ -32,11 +32,14 @@ services:
       KEYCLOAK_URL: https://keycloak.test:8443
       KEYCLOAK_CA: /work/tests/keycloak/.generated/ca.pem
       CARGO_HOME: /tmp/himmelcloak-cargo
+      # Podman's DNS can lag behind a just-created network; outlast it.
+      CARGO_NET_RETRY: "10"
       CARGO_TARGET_DIR: /tmp/himmelcloak-target/${DISTRO:-default}
     volumes:
       # Share the SELinux label: Keycloak also mounts files inside this checkout.
       - ../..:/work:z
       - cargo-target:/tmp/himmelcloak-target
+      - cargo-home:/tmp/himmelcloak-cargo
     working_dir: /work
     depends_on:
       - keycloak
@@ -45,3 +48,4 @@ services:
 
 volumes:
   cargo-target:
+  cargo-home:

@@ -34,10 +34,27 @@ signals. Their matrix names are moving values; they are not added as required
 checks by this slice. Existing branch rules should be reviewed before replacing
 them with the minimum set above.
 
-On every PR, the core job runs `make nss-smoke` in Docker. The optional
-`Keycloak latest with Podman` job runs the same test in its tester container.
-It also runs `make unit lint`, `make pam-smoke`, `make linux-test`, a Debian 12
-image build, and `make test-live-verbose` on Ubuntu 24.04.
+On every PR, the core job runs `make nss-smoke` in Docker. Four optional Podman
+jobs on Ubuntu 24.04 run in parallel. `Keycloak latest with Podman` runs
+`make test-live-verbose`. `Unit tests and modules with Podman` runs
+`make unit lint`, `make pam-smoke`, `make nss-smoke`, and `make linux-test`.
+`Tester image build with Podman` and `Debian 12 image build with Podman` build
+those images from source.
+
+## Prebuilt tester image
+
+The core, Keycloak, and Podman test jobs pull the tester image from
+`ghcr.io/aidangarske/himmelcloak-ci:tester-<arch>-<hash>` instead of compiling
+wolfSSL and curl. The hash covers `tests/build/Dockerfile` and
+`scripts/build-native.sh`, so a PR that changes either one misses the cache and
+builds the image itself. `publish-ci-image.yml` publishes the image for the
+current inputs on every push to `main`; PRs never push it. Set
+`TESTER_CACHE=ghcr.io/aidangarske/himmelcloak-ci` to use the same image on an
+x86-64 Linux machine.
+
+The wolfSSL and curl compatibility matrix builds fresh native libraries. It
+runs on PRs only when `Cargo.lock`, a `Cargo.toml`, a `build.rs`, or a native
+build input changes, and on every push to `main`, on Mondays, and on demand.
 
 ## Supply-chain policy
 

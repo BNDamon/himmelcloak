@@ -25,6 +25,8 @@ Run `make clean` afterward to remove the test server and its state. `make test`
 runs the unit tests, lint, and this suite, then removes the containers itself.
 Add `CONTAINER=podman` to any of these targets to run them with Podman instead
 of Docker; [Getting Started](Getting-Started.md) lists what Podman needs.
+On x86-64 Linux, add `TESTER_CACHE=ghcr.io/aidangarske/himmelcloak-ci` to pull
+the tester image CI uses instead of building wolfSSL and curl.
 
 Run `tests/keycloak/run.sh --verbose` (or `make test-live-verbose`) to see
 Himmelcloak's client steps and Keycloak's `LOGIN`/`LOGIN_ERROR` and

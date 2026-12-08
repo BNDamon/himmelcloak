@@ -5,7 +5,16 @@ name: wolfSSL and curl compatibility
 on:
   push:
     branches: ['main', 'release/**']
+  # PRs run it only when native build inputs change; merges to main and the weekly run cover the rest.
   pull_request:
+    paths:
+      - 'Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/build.rs'
+      - 'scripts/build-native.sh'
+      - 'tests/build/**'
+      - '.github/workflows/wolfssl-versions.yml'
+      - '.github/workflows/_resolve-wolfssl.yml'
   workflow_dispatch:
   schedule:
     - cron: '0 6 * * 1'
