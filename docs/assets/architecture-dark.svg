@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="500" viewBox="0 0 1220 500" role="img" aria-labelledby="title description">
+  <title id="title">Himmelcloak architecture</title>
+  <desc id="description">Applications, himmelcloak-cli, and the PAM module call PublicClientApplication, which uses the OIDC core and the native login flow for password and one-time-code logins. himmelcloak-cli also clears the encrypted token cache and runs sync-users through the group reader, and the NSS module reads the synced users. The library reaches stock Keycloak through libcurl with wolfSSL and uses wolfCrypt for its cryptography. Dashed boxes and arrows mark the PAM and NSS modules, which are in progress.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b949e"/>
+    </marker>
+  </defs>
+  <g fill="#161b22" stroke="#30363d" stroke-width="1.5">
+    <rect x="20" y="30" width="240" height="410" rx="12"/>
+    <rect x="290" y="30" width="520" height="410" rx="12"/>
+    <rect x="840" y="30" width="200" height="410" rx="12"/>
+  </g>
+  <g fill="#e6edf3" font-family="sans-serif" font-size="18" font-weight="bold">
+    <text x="40" y="62">Linux callers</text>
+    <text x="310" y="62">Himmelcloak library</text>
+    <text x="860" y="62">wolfSSL</text>
+  </g>
+  <g fill="none" stroke="#8b949e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path d="M 240 112 H 310"/>
+    <path d="M 240 272 H 270 V 220 H 310"/>
+    <path d="M 240 292 H 510"/>
+    <path d="M 240 310 H 280 V 382 H 510"/>
+    <path d="M 480 112 H 510"/>
+    <path d="M 480 202 H 510"/>
+    <path d="M 810 160 H 855"/>
+    <path d="M 810 340 H 855"/>
+    <path d="M 1025 160 H 1070"/>
+    <path d="M 240 202 H 310" stroke-dasharray="7 5"/>
+  </g>
+  <g fill="#121d2f" stroke="#4493f8" stroke-width="1.5">
+    <rect x="40" y="80" width="200" height="64" rx="8"/>
+    <rect x="40" y="260" width="200" height="64" rx="8"/>
+    <rect x="310" y="80" width="170" height="154" rx="8"/>
+    <rect x="510" y="80" width="280" height="64" rx="8"/>
+    <rect x="510" y="170" width="280" height="64" rx="8"/>
+    <rect x="510" y="260" width="280" height="64" rx="8"/>
+    <rect x="510" y="350" width="280" height="64" rx="8"/>
+    <rect x="855" y="120" width="170" height="80" rx="8"/>
+    <rect x="855" y="295" width="170" height="90" rx="8"/>
+    <rect x="1070" y="120" width="130" height="80" rx="8"/>
+  </g>
+  <g fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="7 5">
+    <rect x="40" y="170" width="200" height="64" rx="8"/>
+    <rect x="40" y="350" width="200" height="64" rx="8"/>
+  </g>
+  <g fill="#e6edf3" font-family="sans-serif" font-size="16" text-anchor="middle">
+    <text x="140" y="108">Applications</text>
+    <text x="140" y="130" fill="#8b949e" font-size="13">Rust library API</text>
+    <text x="140" y="198">pam_himmelcloak</text>
+    <text x="140" y="220" fill="#8b949e" font-size="13">console and SSH login</text>
+    <text x="140" y="288">himmelcloak-cli</text>
+    <text x="140" y="310" fill="#8b949e" font-size="13">admin and test tool</text>
+    <text x="140" y="378">nss_himmelcloak</text>
+    <text x="140" y="400" fill="#8b949e" font-size="13">reads the synced users</text>
+    <text x="395" y="153" font-size="14">PublicClientApplication</text>
+    <text x="395" y="175" fill="#8b949e" font-size="13">public API</text>
+    <text x="650" y="108">OIDC core</text>
+    <text x="650" y="130" fill="#8b949e" font-size="13">discovery, PKCE, refresh, userinfo</text>
+    <text x="650" y="198">Native login flow</text>
+    <text x="650" y="220" fill="#8b949e" font-size="13">password and one-time code</text>
+    <text x="650" y="288">Token cache</text>
+    <text x="650" y="310" fill="#8b949e" font-size="13">AES-256-GCM, one file per user</text>
+    <text x="650" y="378">Group reader</text>
+    <text x="650" y="400" fill="#8b949e" font-size="13">members of the allowed group</text>
+    <text x="940" y="156">libcurl + wolfSSL</text>
+    <text x="940" y="178" fill="#8b949e" font-size="13">HTTPS, verified certificates</text>
+    <text x="940" y="328">wolfCrypt</text>
+    <text x="940" y="350" fill="#8b949e" font-size="13">PKCE, token signatures,</text>
+    <text x="940" y="368" fill="#8b949e" font-size="13">cache encryption</text>
+    <text x="1135" y="156">Keycloak</text>
+    <text x="1135" y="178" fill="#8b949e" font-size="13">stock, no plugins</text>
+  </g>
+  <g fill="#8b949e" font-family="sans-serif" font-size="12" text-anchor="middle">
+    <text x="395" y="286">clear-state</text>
+    <text x="395" y="376">sync-users</text>
+  </g>
+  <g fill="#8b949e" font-family="sans-serif" font-size="14">
+    <path d="M 40 472 H 85" stroke="#8b949e" stroke-width="2"/>
+    <text x="95" y="477">Implemented</text>
+    <path d="M 235 472 H 280" stroke="#8b949e" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="290" y="477">In progress</text>
+  </g>
+</svg>

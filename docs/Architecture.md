@@ -4,10 +4,10 @@ Himmelcloak is a standalone Rust client for stock Keycloak. Applications call
 its public API directly; the library owns the Keycloak protocol and token
 validation.
 
-![Himmelcloak architecture: Linux applications call PublicClientApplication,
-which uses the OIDC core, libcurl with wolfSSL, stock Keycloak, and wolfCrypt
-for token verification. Dashed arrows mark the planned PAM/SSH integration
-and native challenge flow.](assets/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+  <img alt="Architecture: applications, himmelcloak-cli, and the PAM module call PublicClientApplication, which uses the OIDC core and the native login flow. The CLI also clears the token cache and syncs users through the group reader. The library reaches stock Keycloak through libcurl with wolfSSL and uses wolfCrypt for its cryptography. Dashed boxes mark the PAM and NSS modules, which are in progress." src="assets/architecture.svg">
+</picture>
 
 ## Current baseline
 

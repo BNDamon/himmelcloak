@@ -1,0 +1,46 @@
+erDiagram
+    Config ||--o{ AuthFlow : starts
+    AuthFlow ||--|{ Challenge : asks
+    Challenge ||--|| Answer : "answered by"
+    AuthFlow ||--o| Tokens : "ends with"
+    TokenCache ||--o{ Tokens : seals
+    Tokens ||--o| LocalAccount : "signs in as"
+    IdentityRules ||--o{ LocalAccount : "maps claims to"
+
+    Config {
+        url server_url
+        string realm
+        string client_id
+        url redirect_uri
+    }
+    AuthFlow {
+        secret pkce_verifier
+        secret state
+        secret nonce
+        instant deadline
+    }
+    Challenge {
+        enum kind "Username, Password, OneTimeCode, ..."
+    }
+    Answer {
+        secret value
+    }
+    Tokens {
+        secret access_token
+        secret refresh_token
+        secret id_token
+        string verified_subject
+    }
+    TokenCache {
+        file directory
+        secret key
+        uint owner
+    }
+    IdentityRules {
+        enum claim
+        enum mode
+        map names
+    }
+    LocalAccount {
+        string name
+    }
