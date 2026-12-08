@@ -85,7 +85,7 @@ oracle-up: ## Start Keycloak in the background
 
 oracle-down: clean
 
-pam-smoke: ## Load the PAM module in a container
+pam-smoke: $(if $(DISTRO),,image) ## Load the PAM module in a container
 	bash crates/pam_himmelcloak/tests/pam-load-smoke.sh "$(CURDIR)"
 
 # The test system is always Debian 12 (built with the default tester image), so

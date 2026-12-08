@@ -4,7 +4,7 @@
 set -euo pipefail
 
 task_repo_root="$(cd -- "${1:-$PWD}" && pwd -P)"
-task_image="himmelcloak-pam-smoke:ci"
+task_image="himmelcloak-tester:ci"
 engine="${CONTAINER:-docker}"
 
 if ! command -v "$engine" >/dev/null 2>&1; then
@@ -12,16 +12,20 @@ if ! command -v "$engine" >/dev/null 2>&1; then
     exit 1
 fi
 
-printf 'Building the PAM smoke-test image...\n'
-"$engine" build \
-    --file "$task_repo_root/tests/build/Dockerfile" \
-    --tag "$task_image" \
-    "$task_repo_root"
+# Reuse the tester image make image built; Podman keeps no layers to rebuild it from.
+if ! "$engine" image inspect "$task_image" >/dev/null 2>&1; then
+    printf 'Building the tester image...\n'
+    "$engine" build \
+        --file "$task_repo_root/tests/build/Dockerfile" \
+        --tag "$task_image" \
+        "$task_repo_root"
+fi
 
 printf 'Building and testing the PAM module inside one disposable container...\n'
 "$engine" run --rm \
     --volume "$task_repo_root:/work:ro,z" \
     --env CARGO_TARGET_DIR=/tmp/himmelcloak-target \
+    --env CARGO_NET_RETRY=10 \
     --workdir /work \
     "$task_image" bash -c '
         set -euo pipefail

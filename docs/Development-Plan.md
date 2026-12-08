@@ -71,11 +71,13 @@ workflows. `cross-distro.yml` pins those digests and builds and tests each
 feature set (default, none, password, gov, passwordless) inside every image on
 each push and PR; adopting a new publication is a PR that bumps the digests.
 
-Once the image is published, the every-push foundation and Keycloak jobs should pull
-that digest and mount the current checkout into the container. They still
-compile and test the current Rust code on every push, including real logins
-against stable and nightly Keycloak, but no longer rebuild wolfSSL and curl
-each time. Keep the resolved Keycloak image digests in the test record.
+The every-push core, Keycloak, and Podman jobs pull the tester image published
+for the current `tests/build/Dockerfile` and `scripts/build-native.sh` (see
+[CI](CI.md#prebuilt-tester-image)) and mount the current checkout into the
+container. They still compile and test the current Rust code on every push,
+including real logins against stable and nightly Keycloak, but no longer
+rebuild wolfSSL and curl each time. Keep the resolved Keycloak image digests in
+the test record.
 
 The moving wolfSSL/curl compatibility matrix needs freshly built native
 variants. Run it on a schedule, on demand, and when native build inputs change;

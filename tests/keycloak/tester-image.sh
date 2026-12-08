@@ -24,7 +24,21 @@ distro=${DISTRO:-}
 engine=${CONTAINER:-docker}
 
 if [[ -z "$distro" ]]; then
-    exec "$engine" compose -f "$repo/tests/keycloak/docker-compose.yml" build tester
+    # TESTER_CACHE names a registry repository holding images tagged by a hash of their build inputs.
+    if [[ -n "${TESTER_CACHE:-}" ]]; then
+        inputs=$(cat "$repo/tests/build/Dockerfile" "$repo/scripts/build-native.sh" | git hash-object --stdin)
+        prebuilt="$TESTER_CACHE:tester-$(uname -m)-${inputs:0:16}"
+        if "$engine" pull "$prebuilt"; then
+            exec "$engine" tag "$prebuilt" docker.io/library/himmelcloak-tester:ci
+        fi
+        echo "No prebuilt $prebuilt; building the tester image." >&2
+    fi
+    "$engine" compose -f "$repo/tests/keycloak/docker-compose.yml" build tester
+    if [[ -n "${TESTER_CACHE:-}" && -n "${TESTER_CACHE_PUSH:-}" ]]; then
+        "$engine" tag himmelcloak-tester:ci "$prebuilt"
+        "$engine" push "$prebuilt"
+    fi
+    exit 0
 fi
 
 extra_repo=

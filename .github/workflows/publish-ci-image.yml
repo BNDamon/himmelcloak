@@ -3,6 +3,7 @@ name: Publish CI images
 # Publishes ghcr.io/aidangarske/himmelcloak-ci:<distro>-v1 and lists each image's digest in the
 # run summary. Consumers pin those digests, so bump them in cross-distro.yml to adopt a new
 # publication. Install dependencies only in .github/docker/himmelcloak-ci/, never in workflows.
+# The tester job publishes tests/build/Dockerfile as tester-<arch>-<input hash>; CI pulls it by that tag.
 
 on:
   push:
@@ -82,3 +83,23 @@ jobs:
             echo '::error::Make the himmelcloak-ci package public in its GHCR package settings.'
             exit 1
           fi
+
+  tester:
+    name: Tester image
+    if: github.repository == 'aidangarske/himmelcloak'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tester image for the current build inputs
+        env:
+          TESTER_CACHE: ghcr.io/aidangarske/himmelcloak-ci
+          TESTER_CACHE_PUSH: '1'
+        run: tests/keycloak/tester-image.sh
