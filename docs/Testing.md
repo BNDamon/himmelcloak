@@ -22,7 +22,8 @@ hidden code prompt and the device menu through a terminal. After changing `tests
 Run `make test-live` for the moving `latest` Keycloak image or set `KEYCLOAK_IMAGE` to another tag.
 Each local run recreates the Keycloak container so realm import uses the current fixture.
 Run `make clean` afterward to remove the test server and its state. `make test`
-runs the unit tests, lint, and this suite, then removes the containers itself.
+runs the unit tests, lint, and this suite, removes the containers itself, then
+runs the PAM and NSS smoke tests and the disposable Linux test system.
 Add `CONTAINER=podman` to any of these targets to run them with Podman instead
 of Docker; [Getting Started](Getting-Started.md) lists what Podman needs.
 On x86-64 Linux, add `TESTER_CACHE=ghcr.io/aidangarske/himmelcloak-ci` to pull

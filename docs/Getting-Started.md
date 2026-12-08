@@ -195,7 +195,7 @@ Everything runs in containers. The host needs Docker with the Compose v2 plugin
 
 ```sh
 make         # build every crate in the tester image
-make test    # unit tests, lint, then the live Keycloak suite; removes containers after
+make test    # every test: unit, lint, live Keycloak suite, PAM, NSS, Linux test system; removes containers after
 make demo    # interactive test-login against Keycloak, then Keycloak's event log
 make clean   # stop Keycloak and remove the test containers and volumes
 ```

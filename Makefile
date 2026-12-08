@@ -30,9 +30,12 @@ IN_DOCKER = $(COMPOSE) run --rm --no-deps --entrypoint /usr/bin/env tester
 build: image ## Build every crate (the default)
 	$(IN_DOCKER) cargo build --locked --workspace
 
-test: ## Run every check: unit tests, lint, then the live Keycloak suite
+test: ## Run every check: unit tests, lint, the live Keycloak suite, the PAM and NSS modules, and the Linux test system
 	$(MAKE) unit lint
 	tests/keycloak/run.sh; status=$$?; $(COMPOSE) down; exit $$status
+	$(MAKE) pam-smoke
+	$(IN_DOCKER) make nss-smoke
+	$(if $(DISTRO),@echo "Skipping linux-test: it always uses Debian 12",$(MAKE) linux-test)
 
 demo: ## Log a fixture user in with the CLI (METHOD=password|totp|totp-devices|list, VERBOSE=1) and show Keycloak's events
 	METHOD="$(METHOD)" QR="$(QR)" VERBOSE="$(VERBOSE)" tests/keycloak/demo.sh
